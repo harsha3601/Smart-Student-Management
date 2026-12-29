@@ -537,11 +537,38 @@ Data Involved: ${dataUsed || 'Not specified'}`,
 });
 
 async function startServer() {
-  if (isProd || fs.existsSync(path.resolve(__dirname, 'dist', 'index.html'))) {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get(/^(?!\/api).*/, (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+  // Catch-all for unknown /api routes so they return JSON instead of HTML
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+
+  if (isProd || fs.existsSync(distIndex)) {
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          }
+        },
+      })
+    );
+
+    // Return 404 for missing static files (prevents MIME mismatch on stale hashed assets)
+    app.get(/^\/assets\/.*/, (_req: Request, res: Response) => {
+      res.status(404).type('text/plain').send('Asset not found');
+    });
+
+    app.get(/^(?!\/api).*/, (req: Request, res: Response) => {
+      if (/\.[a-zA-Z0-9]{1,8}$/.test(req.path)) {
+        return res.status(404).type('text/plain').send('File not found');
+      }
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.sendFile(distIndex);
     });
   } else {
     const { createServer } = await import('vite');
@@ -553,7 +580,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GM University Smart Campus running on http://localhost:${PORT}`);
+    console.log(`UniSphere ERP running on http://localhost:${PORT}`);
   });
 }
 
