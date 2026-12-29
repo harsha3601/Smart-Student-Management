@@ -1,0 +1,6 @@
+{
+  "name": "GM University Smart Campus",
+  "description": "AI Tool Ecosystem for Smart Campus Management (UG26AI1101 Introduction to AI PBL) featuring Gemini-powered campus chatbot, academic assistance, analytics, event and resource management, career guidance, and responsible AI governance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
